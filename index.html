@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Learning Directions – Tutoring Reports (Multi‑Student)</title>
+
+<link href="https://cdn.jsdelivr.net/npm/tailwindcss@3.4.10/dist/tailwind.min.css" rel="stylesheet">
+
+<style>
+  :root{
+    --brand:#1e293b; /* slate-800 */
+    --accent:#f1f5f9; /* slate-100 */
+    --outline:#e2e8f0; /* slate-200 */
+    --muted:#64748b;   /* slate-500 */
+    --primary:#2563eb; /* blue-600 */
+  }
+  .header-band{ background:linear-gradient(180deg, #f8fafc 0%, #ffffff 100%); border:1px solid var(--outline); border-radius:14px; }
+  .card{ border:1px solid var(--outline); background:#fff; border-radius:14px; }
+  .chip{ border-radius:9999px; padding:0.15rem 0.6rem; font-size:0.72rem; border:1px solid var(--outline); background:#fff; }
+  .pill{ display:inline-block; padding:0.2rem 0.5rem; border-radius:9999px; border:1px solid var(--outline); font-size:0.8rem; }
+  .kbd{ font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace; background:#f8fafc; border:1px solid var(--outline); border-bottom-width:2px; padding:0.1rem 0.35rem; border-radius:6px; font-size:0.72rem; }
+  .muted{ color:var(--muted); }
+
+  .info-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  @media (min-width:768px){ .info-grid{ grid-template-columns:repeat(4,minmax(0,1fr)); } }
+  .info-item{ border:1px solid var(--outline); border-radius:10px; padding:10px; background:#fff; }
+  .info-label{ font-size:.72rem; color:var(--muted); }
+  .info-value{ font-weight:600; }
+
+  table.score-table{ width:100%; border-collapse:separate; border-spacing:0; border:1px solid var(--outline); border-radius:12px; overflow:hidden; }
+  table.score-table th, table.score-table td{ padding:10px 12px; border-bottom:1px solid var(--outline); text-align:center; font-size:0.9rem; }
+  table.score-table thead th{ background:#f8fafc; font-weight:600; color:#1e293b; }
+  table.score-table tr:last-child td{ border-bottom:none; }
+
+  @media print{
+    @page{ size:A4; margin:14mm; }
+    body{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .no-print{ display:none !important; }
+    .avoid-break{ break-inside:avoid; page-break-inside:avoid; }
+  }
+</style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <div class="mx-auto max-w-5xl p-4">
+    <!-- Top bar -->
+    <div class="mb-4 flex items-center justify-between no-print gap-2 flex-wrap">
+      <div class="flex items-center gap-2">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 4h18M3 10h18M3 16h18" stroke="#2563eb" stroke-width="1.5"/></svg>
+        <span class="font-semibold">Learning Directions – Reports</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="text-sm text-slate-600">Active student:</label>
+        <select id="studentPicker" class="rounded-md border px-2 py-1"></select>
+        <button id="btnNewStu" class="rounded-md border px-2 py-1">New</button>
+        <button id="btnDupStu" class="rounded-md border px-2 py-1">Duplicate</button>
+        <button id="btnRenStu" class="rounded-md border px-2 py-1">Rename</button>
+        <button id="btnDelStu" class="rounded-md border px-2 py-1">Delete</button>
+
+        <span class="mx-1 text-slate-300">|</span>
+
+        <button id="btnEdit" class="rounded-xl bg-blue-600 px-3 py-2 text-white">Edit</button>
+        <button id="btnReport" class="rounded-xl bg-slate-200 px-3 py-2">Report</button>
+        <button id="btnPDF" class="rounded-xl bg-emerald-600 px-3 py-2 text-white">Export PDF</button>
+        <button id="btnSave" class="rounded-xl bg-slate-200 px-3 py-2">Save</button>
+        <button id="btnExportStu" class="rounded-xl bg-slate-200 px-3 py-2">Export JSON</button>
+        <label class="rounded-2xl bg-slate-200 px-3 py-2 cursor-pointer">
+          Import JSON<input id="fileImport" type="file" accept="application/json" class="hidden" />
+        </label>
+        <button id="btnExportAll" class="rounded-xl bg-slate-200 px-3 py-2">Export All</button>
+      </div>
+    </div>
+
+    <!-- REPORT PANEL -->
+    <section id="panelReport" class="space-y-6">
+      <div class="header-band p-4">
+        <div class="mb-2 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 4h18M3 10h18M3 16h18" stroke="#2563eb" stroke-width="1.5"/></svg>
+            <h1 class="text-xl font-semibold">Learning Directions</h1>
+          </div>
+          <div class="text-xs text-slate-500">Generated: <span id="rGenerated"></span></div>
+        </div>
+        <div class="info-grid">
+          <div class="info-item"><div class="info-label">Student Name</div><div id="rName" class="info-value"></div></div>
+          <div class="info-item"><div class="info-label">Year Level</div><div id="rYear" class="info-value"></div></div>
+          <div class="info-item"><div class="info-label">Subject</div><div id="rSubject" class="info-value"></div></div>
+          <div class="info-item"><div class="info-label">Tutor</div><div id="rTutor" class="info-value"></div></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div class="card p-4" style="border-color:#dbeafe; background:#eff6ff">
+          <div class="text-sm font-medium text-slate-600">Upcoming Exam</div>
+          <div class="mt-2 flex items-center justify-between">
+            <div><div id="rDays" class="text-4xl font-extrabold text-blue-700 leading-none"></div><div class="text-sm text-slate-500">Days Remaining</div></div>
+            <div class="text-right text-sm text-slate-500"><div class="font-medium">Exam Date</div><div id="rExamDate"></div></div>
+          </div>
+        </div>
+        <div class="card p-4" style="border-color:#dbeafe; background:#eff6ff">
+          <div class="text-sm font-medium text-slate-600">Weeks Remaining</div>
+          <div class="mt-2 text-4xl font-extrabold text-blue-700 leading-none" id="rWeeksRem"></div>
+          <div class="text-sm text-slate-500">Estimated</div>
+        </div>
+      </div>
+
+      <div class="card p-4">
+        <div class="mb-1 text-sm font-medium text-slate-600">Scores by Week</div>
+        <div class="mb-2 text-xs muted no-print">Tip: edit scores in <span class="kbd">Edit</span> → <span class="kbd">Scores by Week</span>. Values are percentages (0–100).</div>
+        <div class="overflow-x-auto">
+          <table class="score-table" id="scoresTable">
+            <thead><tr id="scoresHeadRow"></tr></thead>
+            <tbody><tr id="scoresValueRow"></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card p-4">
+        <div class="mb-2 text-sm font-medium text-slate-600">Homework Tracking</div>
+        <div class="mb-2 flex flex-wrap items-center gap-2 text-xs">
+          <span class="chip"><span class="inline-block h-3 w-3 rounded bg-emerald-500 mr-2"></span>Done</span>
+          <span class="chip"><span class="inline-block h-3 w-3 rounded bg-amber-500 mr-2"></span>Partially Done</span>
+          <span class="chip"><span class="inline-block h-3 w-3 rounded bg-rose-500 mr-2"></span>Not Brought</span>
+          <span class="chip"><span class="inline-block h-3 w-3 rounded bg-sky-500 mr-2"></span>Not Done</span>
+        </div>
+        <div id="barHW" class="grid grid-cols-12 gap-2"></div>
+      </div>
+
+      <div class="card p-4">
+        <div class="mb-2 text-sm font-medium text-slate-600">Attendance</div>
+        <div class="mb-2 flex flex-wrap items-center gap-2 text-xs">
+          <span class="chip"><span class="inline-block h-3 w-3 rounded bg-emerald-500 mr-2"></span>Present</span>
+          <span class="chip"><span class="inline-block h-3 w-3 rounded bg-amber-500 mr-2"></span>Late</span>
+          <span class="chip"><span class="inline-block h-3 w-3 rounded bg-rose-500 mr-2"></span>Absent</span>
+          <span class="chip"><span class="inline-block h-3 w-3 rounded bg-sky-500 mr-2"></span>Early Leave</span>
+        </div>
+        <div id="barATT" class="grid grid-cols-12 gap-2"></div>
+      </div>
+
+      <div class="card p-4">
+        <div class="mb-2 text-sm font-medium text-slate-600">Behavior & Focus</div>
+        <div class="mb-2 flex flex-wrap items-center gap-2 text-xs">
+          <span class="chip"><span class="inline-block h-3 w-3 rounded bg-emerald-500 mr-2"></span>Exceptional</span>
+          <span class="chip"><span class="inline-block h-3 w-3 rounded bg-amber-500 mr-2"></span>Satisfactory</span>
+          <span class="chip"><span class="inline-block h-3 w-3 rounded bg-rose-500 mr-2"></span>Unsatisfactory</span>
+          <span class="chip"><span class="inline-block h-3 w-3 rounded bg-sky-500 mr-2"></span>Very Bad</span>
+        </div>
+        <div id="barBEH" class="grid grid-cols-12 gap-2"></div>
+      </div>
+
+      <div class="card p-4">
+        <div class="mb-2 flex items-center justify-between">
+          <div class="text-sm font-medium text-slate-600">This Week's Homework</div>
+          <div class="text-xs text-slate-500">Due: <span id="rHWDue"></span></div>
+        </div>
+        <ul id="rHWItems" class="space-y-2"></ul>
+      </div>
+
+      <div class="card p-4">
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
+          <div><div class="mb-2 text-sm font-semibold">Topics Covered</div><ul id="rTopics" class="list-disc list-inside space-y-1"></ul></div>
+          <div><div class="mb-2 text-sm font-semibold">Recommendations for Improvement</div><ul id="rRecs" class="list-disc list-inside space-y-1"></ul></div>
+          <div><div class="mb-2 text-sm font-semibold">Next Week's Plan</div><ul id="rNext" class="list-disc list-inside space-y-1"></ul></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EDIT PANEL -->
+    <section id="panelEdit" class="hidden space-y-4 no-print">
+      <div class="card p-4">
+        <div class="mb-2 font-semibold">Student Information</div>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <label class="block text-xs text-slate-500">Student Name<input id="iName" class="mt-1 w-full rounded-md border p-2" /></label>
+          <label class="block text-xs text-slate-500">Year Level<input id="iYear" class="mt-1 w-full rounded-md border p-2" /></label>
+          <label class="block text-xs text-slate-500">Subject<input id="iSubject" class="mt-1 w-full rounded-md border p-2" /></label>
+          <label class="block text-xs text-slate-500">Tutor<input id="iTutor" class="mt-1 w-full rounded-md border p-2" /></label>
+          <label class="block text-xs text-slate-500">Report Date<input id="iReportDate" type="date" class="mt-1 w-full rounded-md border p-2" /></label>
+          <label class="block text-xs text-slate-500">Final Exam Date<input id="iExamDate" type="date" class="mt-1 w-full rounded-md border p-2" /></label>
+          <label class="block text-xs text-slate-500">Total Weeks<input id="iWeeks" type="number" min="1" max="52" class="mt-1 w-full rounded-md border p-2" /></label>
+        </div>
+      </div>
+
+      <div class="card p-4">
+        <div class="mb-2 font-semibold">Scores by Week</div>
+        <div id="scoreGrid" class="grid grid-cols-2 gap-3 md:grid-cols-6"></div>
+      </div>
+
+      <div class="card p-4">
+        <div class="mb-2 font-semibold">Weekly Tracking</div>
+        <div id="trackGrid" class="space-y-3"></div>
+      </div>
+
+      <div class="card p-4">
+        <div class="mb-2 font-semibold">This Week's Homework</div>
+        <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <label class="block text-xs text-slate-500">Due Date<input id="iHWDue" type="date" class="mt-1 w-full rounded-md border p-2" /></label>
+          <label class="block text-xs text-slate-500 md:col-span-2">Items (one per line)<textarea id="iHWItems" rows="6" class="mt-1 w-full rounded-md border p-2"></textarea></label>
+        </div>
+      </div>
+
+      <div class="card p-4">
+        <div class="mb-2 font-semibold">Additional Comments</div>
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <label class="block text-xs text-slate-500">Topics Covered<textarea id="iTopics" rows="7" class="mt-1 w-full rounded-md border p-2"></textarea></label>
+          <label class="block text-xs text-slate-500">Recommendations<textarea id="iRecs" rows="7" class="mt-1 w-full rounded-md border p-2"></textarea></label>
+          <label class="block text-xs text-slate-500">Next Week<textarea id="iNext" rows="7" class="mt-1 w-full rounded-md border p-2"></textarea></label>
+        </div>
+      </div>
+    </section>
+
+    <div class="text-center text-xs text-slate-400 mt-6">Report generated by Learning Directions</div>
+  </div>
+
+<script>
+  const defaultState = () => ({
+    student: { name: "Sarah Thompson", year: "Year 12", subject: "Mathematics Advanced", tutor: "Michael Chen", reportDate: isoToday(), examDate: isoFromOffset(42) },
+    weeks: 12,
+    scores: [85, 78, 92, 88, 0, 45, 0, 0, 0, 0, 0, 25],
+    tracking: Array.from({length: 12}, () => ({ hw: "Done", att: "Present", beh: "Exceptional" })),
+    homeworkDue: isoFromOffset(7),
+    hwList: ["Complete exercises 7.1–7.3 (Integration)", "Practice exam questions (Chapter 6)", "Complete online quiz on derivatives"],
+    topicsCovered: ["Differential Calculus","Integration Techniques","Complex Numbers","Statistical Analysis"],
+    recs: ["Focus on complex integration problems; add 20 mins of daily practice", "Attempt two timed exam-style questions per study block", "Maintain consistent weekly homework completion"],
+    nextWeek: ["Review Integration by Parts and its applications","Complete practice exam questions from Chapter 7","Do one timed mini-test (30 mins) on exam timing"]
+  });
+  let state = defaultState();
+
+  // storage
+  const KEY_INDEX='tutor-index', KEY_ACTIVE='tutor-active', KEY_PREFIX='tutor-stu_';
+  const uid=()=>Math.random().toString(36).slice(2,10);
+  const readJSON=(k,f)=>{ try{const v=localStorage.getItem(k); return v?JSON.parse(v):f;}catch(e){return f;} };
+  const writeJSON=(k,v)=>localStorage.setItem(k, JSON.stringify(v));
+  const getIndex=()=>readJSON(KEY_INDEX,[]);
+  const setIndex=(x)=>writeJSON(KEY_INDEX,x);
+  const getActiveId=()=>readJSON(KEY_ACTIVE,null);
+  const setActiveId=(id)=>writeJSON(KEY_ACTIVE,id);
+  const loadStudent=(id)=>readJSON(KEY_PREFIX+id,null);
+  function saveStudent(id,data){
+    writeJSON(KEY_PREFIX+id,data);
+    const idx=getIndex(); const row=idx.find(x=>x.id===id);
+    if(row){ row.name=data.student?.name||row.name; row.updated=new Date().toISOString(); }
+    setIndex(idx); updatePicker();
+  }
+  function createStudent(initial){
+    const id=uid(); const data=initial||defaultState();
+    if(!data.student?.name) data.student={...(data.student||{}), name:'New Student'};
+    writeJSON(KEY_PREFIX+id,data);
+    const idx=getIndex(); idx.push({id, name:data.student.name||'Student', updated:new Date().toISOString()}); setIndex(idx);
+    setActiveId(id); return id;
+  }
+  function deleteStudent(id){
+    localStorage.removeItem(KEY_PREFIX+id);
+    const idx=getIndex().filter(x=>x.id!==id); setIndex(idx);
+    const next=idx.length?idx[idx.length-1].id:null; setActiveId(next); return next;
+  }
+  function duplicateStudent(id){
+    const data=loadStudent(id)||defaultState();
+    const copy=JSON.parse(JSON.stringify(data)); copy.student={...copy.student, name:(copy.student.name||'Student')+' (Copy)'};
+    return createStudent(copy);
+  }
+  function renameStudent(id, name){ const data=loadStudent(id); if(!data) return; data.student={...(data.student||{}), name}; saveStudent(id,data); }
+  function migrateLegacySingle(){ try{ const legacy=localStorage.getItem('tutor-report'); if(legacy && !getIndex().length){ const data=JSON.parse(legacy); const id=createStudent(data); setActiveId(id); return true; } }catch(e){} return false; }
+  function updatePicker(){
+    const sel=document.getElementById('studentPicker'); if(!sel) return;
+    const idx=getIndex(); const active=getActiveId();
+    sel.innerHTML = idx.length ? idx.map(x=>`<option value="${x.id}" ${x.id===active?'selected':''}>${x.name}</option>`).join('') : '<option disabled>(no students)</option>';
+  }
+  function loadActiveIntoState(){
+    let id=getActiveId();
+    if(!id){ id=createStudent(defaultState()); setActiveId(id); }
+    const data=loadStudent(id); if(data){ state=data; setWeeks(state.weeks); }
+  }
+
+  // utils
+  function isoToday(){ const d=new Date(); return d.toISOString().slice(0,10); }
+  function isoFromOffset(days){ const d=new Date(); d.setDate(d.getDate()+days); return d.toISOString().slice(0,10); }
+  function pretty(s){ return new Date(s).toLocaleDateString(undefined,{year:"numeric",month:"short",day:"2-digit"}); }
+  function daysRemaining(s){ const t=new Date(s); const n=new Date(); n.setHours(0,0,0,0); return Math.max(0, Math.ceil((t-n)/86400000)); }
+  function setWeeks(v){ state.weeks=v; state.scores=Array.from({length:v},(_,i)=>Number(state.scores[i]??0)); state.tracking=Array.from({length:v},(_,i)=>state.tracking[i]??{hw:'Done',att:'Present',beh:'Exceptional'}); }
+  const el=(id)=>document.getElementById(id);
+
+  function renderBars(cid, items, labels, colors){
+    const box=el(cid); if(!box) return; box.innerHTML='';
+    const colorOf=(lab)=> colors[labels.indexOf(lab)]||'#cbd5e1';
+    for(let i=0;i<state.weeks;i++){
+      const d=document.createElement('div'); d.className='rounded-md p-2 text-center text-xs font-medium text-white'; d.style.background=colorOf(items[i]); d.textContent='Week '+(i+1); box.appendChild(d);
+    }
+  }
+
+  function buildReport(){
+    el('rGenerated').textContent = pretty(state.student.reportDate);
+    el('rName').textContent = state.student.name || '—';
+    el('rYear').textContent = state.student.year || '—';
+    el('rSubject').textContent = state.student.subject || '—';
+    el('rTutor').textContent = state.student.tutor || '—';
+
+    const d=daysRemaining(state.student.examDate);
+    el('rDays').textContent=d;
+    el('rWeeksRem').textContent=Math.max(0, Math.ceil(d/7));
+    el('rExamDate').textContent=pretty(state.student.examDate);
+
+    el('rHWDue').textContent=pretty(state.homeworkDue);
+    const ul = el('rHWItems'); ul.innerHTML='';
+    state.hwList.forEach(h=>{ const li=document.createElement('li'); li.className='flex items-start gap-3 rounded-xl bg-slate-100 p-3'; li.innerHTML='<span class="mt-1 inline-block h-4 w-4 rounded-full border"></span><span>'+h+'</span>'; ul.appendChild(li); });
+
+    const fill=(id,arr)=>{ const u=el(id); u.innerHTML=''; arr.forEach(t=>{ const li=document.createElement('li'); li.textContent=t; u.appendChild(li); }); };
+    fill('rTopics', state.topicsCovered);
+    fill('rRecs', state.recs);
+    fill('rNext', state.nextWeek);
+
+    renderBars('barHW', state.tracking.map(t=>t.hw), ['Done','Partially Done','Not Brought','Not Done'], ['#22c55e','#f59e0b','#ef4444','#0ea5e9']);
+    renderBars('barATT', state.tracking.map(t=>t.att), ['Present','Late','Absent','Early Leave'], ['#22c55e','#f59e0b','#ef4444','#0ea5e9']);
+    renderBars('barBEH', state.tracking.map(t=>t.beh), ['Exceptional','Satisfactory','Unsatisfactory','Very Bad'], ['#22c55e','#f59e0b','#ef4444','#0ea5e9']);
+
+    const head=el('scoresHeadRow'), vals=el('scoresValueRow');
+    head.innerHTML = '<th>Week</th>' + Array.from({length: state.weeks}, (_,i)=> `<th>W${i+1}</th>`).join('');
+    const scores = state.scores.slice(0,state.weeks).map(v=>{ v=Number(v); if(!Number.isFinite(v)) v=0; if(v<0)v=0; if(v>100)v=100; return v; });
+    vals.innerHTML = '<td class="text-left muted">Score (%)</td>' + scores.map(s=>{
+      const hue = s>=85 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' :
+                   s>=70 ? 'bg-blue-50 text-blue-700 border-blue-200' :
+                   s>=50 ? 'bg-amber-50 text-amber-700 border-amber-200' :
+                           'bg-rose-50 text-rose-700 border-rose-200';
+      return `<td><span class="pill ${hue}">${s}</span></td>`;
+    }).join('');
+  }
+
+  function buildEdit(){
+    el('iName').value = state.student.name;
+    el('iYear').value = state.student.year;
+    el('iSubject').value = state.student.subject;
+    el('iTutor').value = state.student.tutor;
+    el('iReportDate').value = state.student.reportDate;
+    el('iExamDate').value = state.student.examDate;
+    el('iWeeks').value = state.weeks;
+    el('iHWDue').value = state.homeworkDue;
+    el('iHWItems').value = state.hwList.join('\\n');
+    el('iTopics').value = state.topicsCovered.join('\\n');
+    el('iRecs').value = state.recs.join('\\n');
+    el('iNext').value = state.nextWeek.join('\\n');
+
+    const sgrid=el('scoreGrid'); sgrid.innerHTML='';
+    for(let i=0;i<state.weeks;i++){
+      const w=document.createElement('div');
+      w.innerHTML=`<label class="block text-xs text-slate-500">Week ${i+1}<input type="number" min="0" max="100" class="mt-1 w-full rounded-md border p-2" value="${Number(state.scores[i]||0)}" data-idx="${i}"></label>`;
+      sgrid.appendChild(w);
+    }
+    sgrid.querySelectorAll('input').forEach(inp=>inp.addEventListener('input', e=>{ const i=Number(e.target.dataset.idx); state.scores[i]=Number(e.target.value||0); persist(); }));
+
+    const tgrid=el('trackGrid'); tgrid.innerHTML='';
+    const hw=['Done','Partially Done','Not Brought','Not Done'];
+    const att=['Present','Late','Absent','Early Leave'];
+    const beh=['Exceptional','Satisfactory','Unsatisfactory','Very Bad'];
+    for(let i=0;i<state.weeks;i++){
+      const row=document.createElement('div'); row.className='grid grid-cols-1 items-end gap-3 rounded-2xl border p-3 md:grid-cols-4';
+      row.innerHTML='<div class="font-medium">Week '+(i+1)+'</div>'+select('hw',hw,state.tracking[i].hw,i)+select('att',att,state.tracking[i].att,i)+select('beh',beh,state.tracking[i].beh,i);
+      tgrid.appendChild(row);
+    }
+    tgrid.querySelectorAll('select').forEach(sel=> sel.addEventListener('change', e=>{ const [kind, idx]=e.target.id.split('_'); state.tracking[Number(idx)][kind]=e.target.value; persist(); }));
+  }
+  function select(kind, opts, val, idx){ return '<label class="block text-xs text-slate-500">'+(kind==='hw'?'Homework':kind==='att'?'Attendance':'Behaviour')+'<select id="'+kind+'_'+idx+'" class="mt-1 w-full rounded-md border p-2">'+opts.map(o=>'<option '+(o===val?'selected':'')+'>'+o+'</option>').join('')+'</select></label>'; }
+
+  function toReport(){ document.getElementById('panelEdit').classList.add('hidden'); document.getElementById('panelReport').classList.remove('hidden'); document.getElementById('btnEdit').classList.remove('bg-blue-600','text-white'); document.getElementById('btnReport').classList.add('bg-blue-600','text-white'); buildReport(); }
+  function toEdit(){ document.getElementById('panelReport').classList.add('hidden'); document.getElementById('panelEdit').classList.remove('hidden'); document.getElementById('btnReport').classList.remove('bg-blue-600','text-white'); document.getElementById('btnEdit').classList.add('bg-blue-600','text-white'); buildEdit(); }
+
+  let saveTimer; function persist(now=false){ const id=getActiveId(); if(!id) return; if(now){ saveStudent(id,state); return; } clearTimeout(saveTimer); saveTimer=setTimeout(()=>saveStudent(id,state),400); }
+
+  ['iName','iYear','iSubject','iTutor','iReportDate','iExamDate','iWeeks','iHWDue','iHWItems','iTopics','iRecs','iNext'].forEach(id=>{
+    const elmt=document.getElementById(id); if(elmt){ elmt.addEventListener('input', ()=>{
+      state.student.name=el('iName').value; state.student.year=el('iYear').value; state.student.subject=el('iSubject').value; state.student.tutor=el('iTutor').value;
+      state.student.reportDate=el('iReportDate').value; state.student.examDate=el('iExamDate').value;
+      state.weeks=Number(el('iWeeks').value||12); setWeeks(state.weeks);
+      state.homeworkDue=el('iHWDue').value;
+      state.hwList=el('iHWItems').value.split(/\\r?\\n/).map(s=>s.trim()).filter(Boolean);
+      state.topicsCovered=el('iTopics').value.split(/\\r?\\n/).map(s=>s.trim()).filter(Boolean);
+      state.recs=el('iRecs').value.split(/\\r?\\n/).map(s=>s.trim()).filter(Boolean);
+      state.nextWeek=el('iNext').value.split(/\\r?\\n/).map(s=>s.trim()).filter(Boolean);
+      persist(); if(id==='iWeeks'){ buildEdit(); }
+    }); }
+  });
+
+  const picker=document.getElementById('studentPicker');
+  picker?.addEventListener('change', e=>{ const id=e.target.value; if(!id) return; persist(true); setActiveId(id); loadActiveIntoState(); toEdit(); });
+  document.getElementById('btnNewStu')?.addEventListener('click', ()=>{ const name=prompt('Student name?','New Student'); const id=createStudent(defaultState()); if(name) renameStudent(id,name); setActiveId(id); loadActiveIntoState(); toEdit(); });
+  document.getElementById('btnDupStu')?.addEventListener('click', ()=>{ const id=getActiveId(); if(!id) return; persist(true); const newId=duplicateStudent(id); setActiveId(newId); loadActiveIntoState(); toEdit(); });
+  document.getElementById('btnRenStu')?.addEventListener('click', ()=>{ const id=getActiveId(); if(!id) return; const entry=getIndex().find(x=>x.id===id); const name=prompt('Rename student:', entry?.name || state.student?.name || ''); if(name){ renameStudent(id,name); updatePicker(); } });
+  document.getElementById('btnDelStu')?.addEventListener('click', ()=>{ const id=getActiveId(); if(!id) return; if(!confirm('Delete this student from this browser?')) return; const next=deleteStudent(id); if(next){ setActiveId(next); loadActiveIntoState(); toEdit(); } else { const nid=createStudent(defaultState()); setActiveId(nid); loadActiveIntoState(); toEdit(); } updatePicker(); });
+
+  document.getElementById('btnSave')?.addEventListener('click', ()=>persist(true));
+  document.getElementById('btnPDF')?.addEventListener('click', ()=>{ toReport(); setTimeout(()=>window.print(), 120); });
+  document.getElementById('btnExportStu')?.addEventListener('click', ()=>{ const name=(state.student?.name||'student').replace(/\\s+/g,'_'); const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=name+'_tutoring_report.json'; a.click(); URL.revokeObjectURL(url); });
+  document.getElementById('fileImport')?.addEventListener('change', e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ try{ const data=JSON.parse(r.result); const id=createStudent(data); setActiveId(id); loadActiveIntoState(); toEdit(); }catch(e){ alert('Invalid JSON file.'); } }; r.readAsText(f); });
+  document.getElementById('btnExportAll')?.addEventListener('click', ()=>{ const idx=getIndex(); if(!idx.length) return alert('No students to export.'); if(!confirm('Export all students as separate JSON files?')) return; idx.forEach(entry=>{ const data=loadStudent(entry.id); if(!data) return; const name=(data.student?.name||'student').replace(/\\s+/g,'_'); const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=name+'_tutoring_report.json'; a.click(); URL.revokeObjectURL(url); }); });
+
+  function boot(){ migrateLegacySingle(); loadActiveIntoState(); updatePicker(); toEdit(); }
+  boot();
+</script>
+</body>
+</html>
